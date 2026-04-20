@@ -1,0 +1,20 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_154_3643)">
+<mask id="mask0_154_3643" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36">
+<path d="M18 36C27.9411 36 36 27.9411 36 18C36 8.05887 27.9411 0 18 0C8.05887 0 0 8.05887 0 18C0 27.9411 8.05887 36 18 36Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_154_3643)">
+<path d="M0 0L13.5 18L0 36H3.30469L36 22.7109V20.3203L33.75 18L36 15.6797V13.2891L3.30469 0H0Z" fill="#EEEEEE"/>
+<path d="M0 9.98438V26.0156L9.84375 18L0 9.98438Z" fill="#333333"/>
+<path d="M13.5 18L0 6.67969V9.98438L8.01562 18L0 26.0156V29.3203L13.5 18Z" fill="#FFDA44"/>
+<path d="M36 15.6797H15.6797L0 0V6.60938L11.3203 18L0 29.3906V36L15.6797 20.3203H36V15.6797Z" fill="#6DA544"/>
+<path d="M36 0H3.30469L16.5938 13.2891H36V0Z" fill="#D80027"/>
+<path d="M36 36H3.30469L16.5938 22.7109H36V36Z" fill="#003DB3"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_154_3643">
+<rect width="36" height="36" fill="white"/>
+</clipPath>
+</defs>
+</svg>

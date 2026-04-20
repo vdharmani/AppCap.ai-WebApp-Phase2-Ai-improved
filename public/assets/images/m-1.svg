@@ -1,0 +1,23 @@
+<svg width="104" height="104" viewBox="0 0 104 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_d_154_2425)">
+<mask id="path-1-inside-1_154_2425" fill="white">
+<path d="M20 36C20 27.1634 27.1634 20 36 20H68C76.8366 20 84 27.1634 84 36V68C84 76.8366 76.8366 84 68 84H36C27.1634 84 20 76.8366 20 68V36Z"/>
+</mask>
+<path d="M20 36C20 27.1634 27.1634 20 36 20H68C76.8366 20 84 27.1634 84 36V68C84 76.8366 76.8366 84 68 84H36C27.1634 84 20 76.8366 20 68V36Z" fill="#0052FF" fill-opacity="0.1" shape-rendering="crispEdges"/>
+<path d="M36 20V21H68V20V19H36V20ZM84 36H83V68H84H85V36H84ZM68 84V83H36V84V85H68V84ZM20 68H21V36H20H19V68H20ZM36 84V83C27.7157 83 21 76.2843 21 68H20H19C19 77.3888 26.6112 85 36 85V84ZM84 68H83C83 76.2843 76.2843 83 68 83V84V85C77.3888 85 85 77.3888 85 68H84ZM68 20V21C76.2843 21 83 27.7157 83 36H84H85C85 26.6112 77.3888 19 68 19V20ZM36 20V19C26.6112 19 19 26.6112 19 36H20H21C21 27.7157 27.7157 21 36 21V20Z" fill="#0052FF" fill-opacity="0.2" mask="url(#path-1-inside-1_154_2425)"/>
+<path d="M46 67C49.3137 67 52 64.3137 52 61C52 57.6863 49.3137 55 46 55C42.6863 55 40 57.6863 40 61C40 64.3137 42.6863 67 46 67Z" stroke="#4C88FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 61V37L62.5 43" stroke="#4C88FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<defs>
+<filter id="filter0_d_154_2425" x="0" y="0" width="104" height="104" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="10"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0.321569 0 0 0 0 1 0 0 0 0.1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_154_2425"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_154_2425" result="shape"/>
+</filter>
+</defs>
+</svg>
