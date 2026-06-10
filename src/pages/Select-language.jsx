@@ -34,7 +34,7 @@ function SelectLanguage() {
             }
         } catch (err) {
             console.error(err);
-            showError("Failed to fetch languages");
+            showError(err.message || "Failed to fetch languages");
         }
     };
 

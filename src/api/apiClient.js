@@ -1,5 +1,4 @@
 import axios from "axios";
-// import { API_BASE_URL } from "./ApiUrl";
 import { API_BASE_URL, API_BASE_URL_WITHOUT_VERSION, PARTNER_SIGNUP } from "./ApiUrl";
 import { showError } from "../services/toastService";
 import { clearAuth } from "../utils/authHelper";
@@ -27,7 +26,7 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     const isPartnerSignup = config.url === PARTNER_SIGNUP;
-    
+
     // Override baseURL for partner signup to remove version prefix
     if (isPartnerSignup) {
       config.baseURL = API_BASE_URL_WITHOUT_VERSION;
@@ -46,11 +45,11 @@ apiClient.interceptors.request.use(
 // =======================================
 let isRedirecting = false;
 
-const handleLogout = () => {
+const handleLogout = (message = "Session expired. Please log in again.") => {
   if (isRedirecting) return;
   isRedirecting = true;
 
-  showError("Session expired. Please log in again.");
+  showError(message);
 
   // Remove token
   clearAuth();
@@ -58,7 +57,7 @@ const handleLogout = () => {
   // Redirect to login
   setTimeout(() => {
     window.location.replace("/login");
-  }, 100);
+  }, 2000);
 };
 
 // =======================================
@@ -68,7 +67,7 @@ apiClient.interceptors.response.use(
   (response) => {
     // Handle API returning code 401 (even if HTTP status 200)
     if (response?.data?.code === 401) {
-      handleLogout();
+      handleLogout(response?.data?.message);
       return Promise.reject({
         status: 401,
         data: response.data,
@@ -83,7 +82,7 @@ apiClient.interceptors.response.use(
 
     // Handle HTTP 401 or API code 401
     if (status === 401 || data?.code === 401) {
-      handleLogout();
+      handleLogout(data?.message);
       return Promise.reject({
         status: 401,
         data: data || null,

@@ -45,7 +45,8 @@ export function VideoTrimmer({ videoUrl, hook }) {
                     style={{
                         position: 'relative', height: '60px',
                         backgroundColor: '#f0f0f0', borderRadius: '8px',
-                        margin: '0px 0 12px', cursor: 'pointer', overflow: 'hidden'
+                        margin: '0px 0 12px', cursor: 'pointer', overflow: 'hidden',
+                        touchAction: 'none',
                     }}
                 >
                     {/* Thumbnails */}
@@ -67,8 +68,9 @@ export function VideoTrimmer({ videoUrl, hook }) {
 
                     {/* Selected area */}
                     <div
-                        style={{ position: 'absolute', left: `${trimStart}%`, width: `${trimEnd - trimStart}%`, height: '100%', backgroundColor: '0052ff0d', border: '2px solid #0052FF', zIndex: 3, cursor: 'grab' }}
+                        style={{ position: 'absolute', left: `${trimStart}%`, width: `${trimEnd - trimStart}%`, height: '100%', backgroundColor: '#0052ff0d', border: '2px solid #0052FF', zIndex: 3, cursor: 'grab' }}
                         onMouseDown={(e) => startDrag('selected-area', e)}
+                        onTouchStart={(e) => startDrag('selected-area', e)}
                     />
 
                     {/* Playhead */}
@@ -80,12 +82,12 @@ export function VideoTrimmer({ videoUrl, hook }) {
                     )}
 
                     {/* Start handle */}
-                    <div style={{ position: 'absolute', left: `${trimStart}%`, width: 20, height: '100%', cursor: 'ew-resize', zIndex: 5, transform: 'translateX(-10px)' }} onMouseDown={(e) => startDrag('start', e)}>
+                    <div style={{ position: 'absolute', left: `${trimStart}%`, width: 20, height: '100%', cursor: 'ew-resize', zIndex: 5, transform: 'translateX(-10px)' }} onMouseDown={(e) => startDrag('start', e)} onTouchStart={(e) => startDrag('start', e)}>
                         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 3, height: '100%', backgroundColor: '#0052FF' }} />
                     </div>
 
                     {/* End handle */}
-                    <div style={{ position: 'absolute', left: `${trimEnd}%`, width: 20, height: '100%', cursor: 'ew-resize', zIndex: 5, transform: 'translateX(-10px)' }} onMouseDown={(e) => startDrag('end', e)}>
+                    <div style={{ position: 'absolute', left: `${trimEnd}%`, width: 20, height: '100%', cursor: 'ew-resize', zIndex: 5, transform: 'translateX(-10px)' }} onMouseDown={(e) => startDrag('end', e)} onTouchStart={(e) => startDrag('end', e)}>
                         <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 6, height: '100%', backgroundColor: '#0052FF' }} />
                     </div>
                 </div>

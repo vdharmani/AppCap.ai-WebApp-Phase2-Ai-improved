@@ -2439,6 +2439,7 @@ h4 {
 }
 
 @media (max-width: 575.98px) {
+    
     .feature .grid_box .box p {
         color: #DBEAFEE5;
         font-size: 16px;
@@ -2580,7 +2581,12 @@ h4 {
 }
 
 @media (max-width: 480px) {
-
+    .Referral_program .form_box {
+       overflow: hidden;
+    }
+      .production_sec .set .box{
+        height: 120px;
+    }
     .Terms_conditions h1 {
         font-size: 26px;
     }
@@ -2678,8 +2684,11 @@ h4 {
         height: 40px;
     }
 }
-
-
+@media (max-width: 372px){
+   .production_sec .set .box {
+        height: 100px;
+    }
+}
 
 /*css*/
 
@@ -2975,4 +2984,20 @@ h4 {
     width: 45px;
     height: 45px;
     object-fit: contain;
+}
+
+.no-clickable {
+  pointer-events: none;
+}
+
+.no-clickable a {
+  pointer-events: none;
+  color: inherit !important;
+  text-decoration: none !important;
+  cursor: default !important;
+}
+
+/* Public (no-header) render of shared pages: remove top gap reserved for fixed header */
+.main_common_sec.no_header_gap {
+  padding-top: 0 !important;
 }

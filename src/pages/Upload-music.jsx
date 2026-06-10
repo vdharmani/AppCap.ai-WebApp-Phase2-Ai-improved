@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { showError, showSuccess } from "../services/toastService";
-import { TEMPORARY_UPLOAD } from "../api/ApiUrl";
+import { TEMPORARY_UPLOAD, CHECK_POSTING_ACCESS, CREATE_LONG_VIDEO_CREDIT_SESSION } from "../api/ApiUrl";
 import apiClient from "../api/apiClient";
 import { TranslationContext } from "../contexts/TranslationContext";
 import { useVideoTrimmer } from "../hooks/useVideoTrimmer";
 import { VideoTrimmer } from "../components/VideoTrimmer";
 import { useNavigationBlocker } from "../hooks/useNavigationBlocker";
+import ConfirmModal from "../components/ConfirmModal";
 
 function UploadMusic() {
     const [audioFile, setAudioFile] = useState(null);
@@ -32,7 +33,10 @@ function UploadMusic() {
     const [youtubeMusicUrl, setYoutubeMusicUrl] = useState("");
     const [soundCloudUrl, setSoundCloudUrl] = useState("");
     const [bandcampUrl, setBandcampUrl] = useState("");
+    const [primaryMusicPlatform, setPrimaryMusicPlatform] = useState(1);
     const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
+    const [showLongVideoModal, setShowLongVideoModal] = useState(false);
+    const [buyingCredits, setBuyingCredits] = useState(false);
 
     const fileInputRef = useRef(null);
     const navigate = useNavigate();
@@ -106,40 +110,6 @@ function UploadMusic() {
             fileReader.readAsArrayBuffer(audioFile);
         });
     };
-
-    /*const audioBufferToWav = (buffer) => {
-        const numChannels = buffer.numberOfChannels;
-        const sampleRate = buffer.sampleRate;
-        const bitDepth = 16;
-        const samples = buffer.getChannelData(0);
-        const dataLength = samples.length * numChannels * (bitDepth / 8);
-        const bufferLength = 44 + dataLength;
-        const arrayBuffer = new ArrayBuffer(bufferLength);
-        const view = new DataView(arrayBuffer);
-
-        writeString(view, 0, 'RIFF');
-        view.setUint32(4, bufferLength - 8, true);
-        writeString(view, 8, 'WAVE');
-        writeString(view, 12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, numChannels, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate * numChannels * (bitDepth / 8), true);
-        view.setUint16(32, numChannels * (bitDepth / 8), true);
-        view.setUint16(34, bitDepth, true);
-        writeString(view, 36, 'data');
-        view.setUint32(40, dataLength, true);
-
-        let offset = 44;
-        for (let i = 0; i < samples.length; i++) {
-            const sample = Math.max(-1, Math.min(1, samples[i]));
-            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
-            offset += 2;
-        }
-
-        return new Blob([arrayBuffer], { type: 'audio/wav' });
-    };*/
 
     const audioBufferToWav = (buffer) => {
         const numChannels = buffer.numberOfChannels;
@@ -336,6 +306,7 @@ function UploadMusic() {
         setYoutubeMusicUrl("");
         setSoundCloudUrl("");
         setBandcampUrl("");
+        setPrimaryMusicPlatform(1);
     };
 
     const handleAudioChange = (e) => {
@@ -410,12 +381,18 @@ function UploadMusic() {
         }
     }, [audioFile]);
 
+    const getClientX = (e) => {
+        if (e.touches && e.touches.length > 0) return e.touches[0].clientX;
+        if (e.changedTouches && e.changedTouches.length > 0) return e.changedTouches[0].clientX;
+        return e.clientX;
+    };
+
     const handleMouseDown = (e, type) => {
         e.preventDefault();
         e.stopPropagation();
         dragging.current = type;
 
-        dragStartX.current = e.clientX;
+        dragStartX.current = getClientX(e);
         dragStartStart.current = start;
         dragStartEnd.current = end;
 
@@ -433,13 +410,16 @@ function UploadMusic() {
 
         document.addEventListener('mousemove', handleMouseMove);
         document.addEventListener('mouseup', handleMouseUp);
+        document.addEventListener('touchmove', handleMouseMove, { passive: false });
+        document.addEventListener('touchend', handleMouseUp);
     };
 
     const handleMouseMove = (e) => {
         if (!dragging.current || !duration || !waveformRef.current) return;
+        e.preventDefault();
 
         const rect = waveformRef.current.getBoundingClientRect();
-        const deltaX = e.clientX - dragStartX.current;
+        const deltaX = getClientX(e) - dragStartX.current;
         const deltaPercent = deltaX / rect.width;
         const deltaTime = deltaPercent * duration;
 
@@ -489,6 +469,8 @@ function UploadMusic() {
         dragging.current = null;
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
+        document.removeEventListener('touchmove', handleMouseMove);
+        document.removeEventListener('touchend', handleMouseUp);
 
         if (wasPlayingBeforeDrag.current && audioRef.current && duration > 0 && isAudioLoaded) {
 
@@ -583,6 +565,8 @@ function UploadMusic() {
             }
             document.removeEventListener('mousemove', handleMouseMove);
             document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('touchmove', handleMouseMove);
+            document.removeEventListener('touchend', handleMouseUp);
         };
     }, [audioURL]);
 
@@ -683,7 +667,7 @@ function UploadMusic() {
                 video.currentTime = startTime;
 
                 video.onseeked = () => {
-                    video.muted = false;
+                    video.muted = true;
                     recorder.start(100);
                     video.play();
 
@@ -706,11 +690,18 @@ function UploadMusic() {
     };
 
     const handleContinue = async () => {
+
         if (!selectedFile) {
             showError("Please upload a cover image or video");
             return;
         }
+
         const { startSeconds, endSeconds, duration } = trimmer.getTrimInfo();
+
+        // ✅ ADD THIS — pause preview video before processing
+        if (trimmer.previewVideoRef?.current) {
+            trimmer.previewVideoRef.current.pause();
+        }
 
         // For music, validate audio file
         if (mediaType !== 'video' && !audioFile) {
@@ -720,6 +711,36 @@ function UploadMusic() {
 
         if (!description.trim()) {
             showError("Description is required");
+            return;
+        }
+
+        // 🔒 Posting access gate
+        try {
+            const res = await apiClient.get(CHECK_POSTING_ACCESS);
+            if (res?.data?.code === 200) {
+                if (mediaType === 'video') {
+                    const isLongVideo = duration > 195;
+                    // Long video + no long-video credits → buy credits popup
+                    if (isLongVideo && res.data.long_video_credits === 0) {
+                        setShowLongVideoModal(true);
+                        return;
+                    }
+                    // Short video + user only has long_video_credit type → block
+                    if (!isLongVideo && res.data.type === "long_video_credit") {
+                        showError("Only long videos are allowed. Short videos are not allowed with your current plan.");
+                        return;
+                    }
+                } else {
+                    // Music (image + audio) + user only has long_video_credit type → block
+                    if (res.data.type === "long_video_credit") {
+                        showError("Only long videos are allowed. Music uploads are not allowed with your current plan.");
+                        return;
+                    }
+                }
+            }
+        } catch (err) {
+            console.error("Access check failed:", err);
+            showError("Unable to verify upload access. Please try again.");
             return;
         }
 
@@ -781,17 +802,20 @@ function UploadMusic() {
                 headers: { "Content-Type": "multipart/form-data" },
             });
 
-            const { media_name, thumbnail_name, music_name, media_url } = response.data.data;
+            const { media_name, thumbnail_name, music_name } = response.data.data;
 
             if (mediaType === 'video') {
                 const video = document.createElement("video");
-                video.src = media_url;
+                video.src = media_name;
 
                 video.onloadedmetadata = () => {
                     const height = video.videoHeight;
                     const width = video.videoWidth;
 
+                    const is_long_video = duration > 195 ? "yes" : "no";
+
                     updateTranslationData({
+                        is_long_video,
                         media_type: "video",
                         media_name: media_name,
                         thumbnail_name: thumbnail_name,
@@ -808,6 +832,7 @@ function UploadMusic() {
                         youtube_music_url: youtubeMusicUrl,
                         sound_cloud_url: soundCloudUrl,
                         external_url: bandcampUrl,
+                        primary_music_platform: primaryMusicPlatform,
                     });
 
                     setIsCompleted(true);
@@ -834,6 +859,7 @@ function UploadMusic() {
                     external_url: bandcampUrl,
                     height: imageDimensions.height,
                     width: imageDimensions.width,
+                    primary_music_platform: primaryMusicPlatform,
                 });
 
                 setIsCompleted(true);
@@ -844,8 +870,25 @@ function UploadMusic() {
 
         } catch (err) {
             console.error(err);
-            showError("Failed to upload media. Please try again.");
+            showError(err.message || "Failed to upload media. Please try again.");
             setUploading(false);
+        }
+    };
+
+    const handleBuyLongVideoCredits = async () => {
+        setBuyingCredits(true);
+        try {
+            const res = await apiClient.post(CREATE_LONG_VIDEO_CREDIT_SESSION, { currency: "usd" });
+            if (res?.data?.url) {
+                window.location.href = res.data.url;
+            } else {
+                showError("Failed to start checkout. Please try again.");
+                setBuyingCredits(false);
+            }
+        } catch (err) {
+            console.error("Long video credit checkout failed:", err);
+            showError(err.message || "Checkout failed.");
+            setBuyingCredits(false);
         }
     };
 
@@ -888,8 +931,6 @@ function UploadMusic() {
                                             <div className="img">
 
                                             // <video src={preview} controls style={{ width: '100%', maxHeight: '200px' }} />
-
-
 
                                                 <img src={preview} alt="Preview" />
                                                 {imageDimensions.width > 0 && imageDimensions.height > 0 && (
@@ -987,7 +1028,8 @@ function UploadMusic() {
                                                             background: '#f0f0f0',
                                                             borderRadius: '8px',
                                                             cursor: 'pointer',
-                                                            overflow: 'hidden'
+                                                            overflow: 'hidden',
+                                                            touchAction: 'none',
                                                         }}
                                                     >
                                                         <div className="rangg" style={{
@@ -1024,6 +1066,7 @@ function UploadMusic() {
                                                                 boxSizing: 'border-box'
                                                             }}
                                                             onMouseDown={(e) => handleMouseDown(e, 'selection')}
+                                                            onTouchStart={(e) => handleMouseDown(e, 'selection')}
                                                         >
                                                             <div
                                                                 style={{
@@ -1037,10 +1080,8 @@ function UploadMusic() {
                                                                     borderRadius: '4px 0 0 4px',
                                                                     zIndex: 10
                                                                 }}
-                                                                onMouseDown={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleMouseDown(e, 'left');
-                                                                }}
+                                                                onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e, 'left'); }}
+                                                                onTouchStart={(e) => { e.stopPropagation(); handleMouseDown(e, 'left'); }}
                                                             ></div>
 
                                                             <div
@@ -1055,10 +1096,8 @@ function UploadMusic() {
                                                                     borderRadius: '0 4px 4px 0',
                                                                     zIndex: 10
                                                                 }}
-                                                                onMouseDown={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleMouseDown(e, 'right');
-                                                                }}
+                                                                onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e, 'right'); }}
+                                                                onTouchStart={(e) => { e.stopPropagation(); handleMouseDown(e, 'right'); }}
                                                             ></div>
 
                                                             <div
@@ -1166,7 +1205,16 @@ function UploadMusic() {
 
                             <div className="music_url">
                                 <div className="form-group">
-                                    <label>Spotify Url</label>
+                                    <div className="label_row">
+                                        <label>Spotify Url</label>
+                                        {primaryMusicPlatform === 1 ? (
+                                            <span className="primary_badge">Primary</span>
+                                        ) : (
+                                            <button type="button" className="set_primary" onClick={() => setPrimaryMusicPlatform(1)}>
+                                                Set Primary
+                                            </button>
+                                        )}
+                                    </div>
                                     <input
                                         type="text"
                                         className="form-control"
@@ -1178,7 +1226,16 @@ function UploadMusic() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label>Apple Music Url</label>
+                                    <div className="label_row">
+                                        <label>Apple Music Url</label>
+                                        {primaryMusicPlatform === 2 ? (
+                                            <span className="primary_badge">Primary</span>
+                                        ) : (
+                                            <button type="button" className="set_primary" onClick={() => setPrimaryMusicPlatform(2)}>
+                                                Set Primary
+                                            </button>
+                                        )}
+                                    </div>
                                     <input
                                         type="text"
                                         className="form-control"
@@ -1190,7 +1247,16 @@ function UploadMusic() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label>Amazon Music Url</label>
+                                    <div className="label_row">
+                                        <label>Amazon Music Url</label>
+                                        {primaryMusicPlatform === 3 ? (
+                                            <span className="primary_badge">Primary</span>
+                                        ) : (
+                                            <button type="button" className="set_primary" onClick={() => setPrimaryMusicPlatform(3)}>
+                                                Set Primary
+                                            </button>
+                                        )}
+                                    </div>
                                     <input
                                         type="text"
                                         className="form-control"
@@ -1202,7 +1268,16 @@ function UploadMusic() {
                                 </div>
 
                                 <div className="form-group">
-                                    <label>Youtube Music Url</label>
+                                    <div className="label_row">
+                                        <label>Youtube Music Url</label>
+                                        {primaryMusicPlatform === 4 ? (
+                                            <span className="primary_badge">Primary</span>
+                                        ) : (
+                                            <button type="button" className="set_primary" onClick={() => setPrimaryMusicPlatform(4)}>
+                                                Set Primary
+                                            </button>
+                                        )}
+                                    </div>
                                     <input
                                         type="text"
                                         className="form-control"
@@ -1249,6 +1324,17 @@ function UploadMusic() {
                     </div>
                 </div>
             </div>
+
+            <ConfirmModal
+                show={showLongVideoModal}
+                onClose={() => setShowLongVideoModal(false)}
+                onConfirm={handleBuyLongVideoCredits}
+                title="Extended Upload Require"
+                description="This video is longer than standard posts Upload up to 30 minutes - $6.99"
+                image={`${process.env.PUBLIC_URL}/assets/images/alert-icon.svg`}
+                confirmText="Continue"
+                loading={buyingCredits}
+            />
         </div>
     );
 }

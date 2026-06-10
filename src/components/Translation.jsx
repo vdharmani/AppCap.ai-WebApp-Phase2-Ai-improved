@@ -52,7 +52,7 @@ function Translation() {
                 }
             } catch (err) {
                 console.error(err);
-                showError("Translation failed");
+                showError(err.message || "Translation failed");
                 setStage("failed");
             }
         };

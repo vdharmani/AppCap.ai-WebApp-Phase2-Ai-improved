@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { showError, showSuccess } from "../services/toastService";
-import { TEMPORARY_UPLOAD, REVIEW_WITH_AI } from "../api/ApiUrl";
+import { TEMPORARY_UPLOAD, REVIEW_WITH_AI, CHECK_POSTING_ACCESS, CREATE_LONG_VIDEO_CREDIT_SESSION } from "../api/ApiUrl";
 import apiClient from "../api/apiClient";
 import { TranslationContext } from "../contexts/TranslationContext";
 import { useVideoTrimmer } from "../hooks/useVideoTrimmer";
 import { VideoTrimmer } from "../components/VideoTrimmer";
 import { useNavigationBlocker } from "../hooks/useNavigationBlocker";
+import ConfirmModal from "../components/ConfirmModal";
 
 function UploadVideo() {
     const [selectedFile, setSelectedFile] = useState(null);
@@ -17,6 +18,9 @@ function UploadVideo() {
     const [reviewing, setReviewing] = useState(false);
     const [duration, setDuration] = useState(0);
     const [isCompleted, setIsCompleted] = useState(false);
+    const [actionLinks, setActionLinks] = useState([]);
+    const [showLongVideoModal, setShowLongVideoModal] = useState(false);
+    const [buyingCredits, setBuyingCredits] = useState(false);
     const fileInputRef = useRef(null);
     const navigate = useNavigate();
     const { updateTranslationData } = useContext(TranslationContext);
@@ -57,11 +61,6 @@ function UploadVideo() {
                 URL.revokeObjectURL(videoURL);
                 return;
             }
-            // if (videoDuration > 195) {
-            //     showError("Maximum video duration is 3 minutes 15 seconds");
-            //     URL.revokeObjectURL(videoURL);
-            //     return;
-            // }
             setDuration(videoDuration);
             setSelectedFile(file);
             setPreview(videoURL);
@@ -99,62 +98,24 @@ function UploadVideo() {
         setIsCompleted(false);
     };
 
-    /*const generateThumbnail11 = () => {
-        return new Promise((resolve, reject) => {
-            const video = document.createElement("video");
-            video.src = preview;
-            video.onloadedmetadata = () => {
-                video.currentTime = video.duration / 2;
-            };
-            video.onseeked = () => {
-                try {
-                    const canvas = document.createElement("canvas");
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    canvas.toBlob((blob) => {
-                        if (!blob) return reject("Thumbnail failed");
-
-                        const file = new File([blob], "thumbnail.png", {
-                            type: "image/png",
-                        });
-
-                        resolve(file);
-                    }, "image/png");
-                } catch (err) {
-                    reject(err);
-                }
-            };
-
-            video.onerror = reject;
-        });
-    };*/
-
     const generateThumbnail = (videoUrl, timestamp) => {
         return new Promise((resolve, reject) => {
             const video = document.createElement('video');
             video.src = videoUrl;
             video.muted = true;
-            video.crossOrigin = "Anonymous"; // Add this to avoid CORS issues
+            video.crossOrigin = "Anonymous";
 
-            // Add a timeout to prevent infinite hanging
             const timeout = setTimeout(() => {
+                video.src = "";
+                video.load();
                 reject(new Error("Thumbnail generation timeout"));
             }, 10000);
 
-            const handleError = (error) => {
-                clearTimeout(timeout);
-                reject(new Error(`Thumbnail generation failed: ${error}`));
-            };
-
             video.onloadedmetadata = () => {
-                console.log("Video metadata loaded for thumbnail");
                 video.currentTime = timestamp;
             };
 
             video.onseeked = () => {
-                console.log("Video seeked to:", video.currentTime);
                 try {
                     const canvas = document.createElement('canvas');
                     canvas.width = video.videoWidth;
@@ -165,8 +126,9 @@ function UploadVideo() {
 
                     canvas.toBlob((blob) => {
                         clearTimeout(timeout);
+                        video.src = "";
+                        video.load();
                         if (blob) {
-                            console.log("Thumbnail generated, size:", blob.size);
                             resolve(blob);
                         } else {
                             reject(new Error("Failed to create thumbnail blob"));
@@ -174,16 +136,19 @@ function UploadVideo() {
                     }, 'image/jpeg', 0.8);
                 } catch (err) {
                     clearTimeout(timeout);
+                    video.src = "";
+                    video.load();
                     reject(err);
                 }
             };
 
             video.onerror = () => {
                 clearTimeout(timeout);
+                video.src = "";
+                video.load();
                 reject(new Error("Failed to load video for thumbnail"));
             };
 
-            // Load the video
             video.load();
         });
     };
@@ -222,7 +187,7 @@ function UploadVideo() {
                 video.currentTime = startTime;
 
                 video.onseeked = () => {
-                    video.muted = false;
+                    video.muted = true;
                     recorder.start(100);
                     video.play();
 
@@ -247,6 +212,32 @@ function UploadVideo() {
     const handleContinue = async () => {
         if (!description.trim() || !selectedFile) return;
         const { startSeconds, endSeconds, duration } = trimmer.getTrimInfo();
+        const isLongVideo = duration > 195;
+
+        // 🔒 Posting access gate
+        try {
+            const res = await apiClient.get(CHECK_POSTING_ACCESS);
+            if (res?.data?.code === 200) {
+                // Long video + no long-video credits → buy credits popup
+                if (isLongVideo && res.data.long_video_credits === 0) {
+                    setShowLongVideoModal(true);
+                    return;
+                }
+                // Short video + user only has long_video_credit type → block
+                if (!isLongVideo && res.data.type === "long_video_credit") {
+                    showError("Only long videos are allowed. Short videos are not allowed with your current plan.");
+                    return;
+                }
+            }
+        } catch (err) {
+            showError("Unable to verify upload access. Please try again.");
+            return;
+        }
+
+        // ✅ Pause the preview video immediately before any processing
+        if (trimmer.previewVideoRef?.current) {
+            trimmer.previewVideoRef.current.pause();
+        }
 
         setUploading(true);
 
@@ -276,16 +267,27 @@ function UploadVideo() {
                 headers: { "Content-Type": "multipart/form-data" },
             });
 
-            const { media_name, thumbnail_name, media_url } = response.data.data;
+            const { media_name, thumbnail_name } = response.data.data;
 
             const video = document.createElement("video");
-            video.src = media_url;
+            video.src = media_name;
 
             video.onloadedmetadata = () => {
                 const height = video.videoHeight;
                 const width = video.videoWidth;
 
+                const external_links = actionLinks
+                    .filter((link) => link.label.trim() || link.url.trim())
+                    .map((link) => ({
+                        label: link.label.trim(),
+                        url: link.url.trim(),
+                        is_primary: !!link.isPrimary,
+                    }));
+
+                const is_long_video = duration > 195 ? "yes" : "no";
+
                 updateTranslationData({
+                    is_long_video,
                     media_type: "video",
                     media_name,
                     thumbnail_name,
@@ -293,6 +295,7 @@ function UploadVideo() {
                     height,
                     width,
                     duration: formatDuration(duration),
+                    external_links,
                 });
 
                 setIsCompleted(true);
@@ -302,8 +305,7 @@ function UploadVideo() {
             };
 
         } catch (err) {
-            console.error(err);
-            showError("Failed to upload video. Please try again.");
+            showError(err.message || "Failed to upload video. Please try again.");
             setUploading(false);
         }
     };
@@ -321,11 +323,57 @@ function UploadVideo() {
                 showError("Failed to review the description.");
             }
         } catch (err) {
-            console.error(err);
-            showError("Something went wrong during AI review.");
+            showError(err.message || "Something went wrong during AI review.");
         } finally {
             setReviewing(false);
         }
+    };
+
+    const handleBuyLongVideoCredits = async () => {
+        setBuyingCredits(true);
+        try {
+            const res = await apiClient.post(CREATE_LONG_VIDEO_CREDIT_SESSION, { currency: "usd" });
+            const checkoutUrl = res?.data?.url;
+            if (checkoutUrl && checkoutUrl.startsWith("https://checkout.stripe.com/")) {
+                window.location.href = checkoutUrl;
+            } else {
+                showError("Failed to start checkout. Please try again.");
+                setBuyingCredits(false);
+            }
+        } catch (err) {
+            showError(err.message || "Checkout failed.");
+            setBuyingCredits(false);
+        }
+    };
+
+    const handleAddLink = () => {
+        if (actionLinks.length >= 4) return;
+        setActionLinks((prev) => [
+            ...prev,
+            { id: Date.now(), label: "", url: "", isPrimary: prev.length === 0 },
+        ]);
+    };
+
+    const handleLinkChange = (id, field, value) => {
+        setActionLinks((prev) =>
+            prev.map((link) => (link.id === id ? { ...link, [field]: value } : link))
+        );
+    };
+
+    const handleRemoveLink = (id) => {
+        setActionLinks((prev) => {
+            const filtered = prev.filter((link) => link.id !== id);
+            if (filtered.length > 0 && !filtered.some((link) => link.isPrimary)) {
+                filtered[0] = { ...filtered[0], isPrimary: true };
+            }
+            return filtered;
+        });
+    };
+
+    const handleSetPrimary = (id) => {
+        setActionLinks((prev) =>
+            prev.map((link) => ({ ...link, isPrimary: link.id === id }))
+        );
     };
 
     useEffect(() => {
@@ -338,6 +386,7 @@ function UploadVideo() {
         <div className="common_bg">
             <div className="main_common_sec">
                 <div className="video_upload">
+                    
                     <div className="cstm_container">
 
                         <h2 className="common_title_bk">
@@ -375,15 +424,18 @@ function UploadVideo() {
 
                         {selectedFile && preview && (
                             <div className="after_upload">
+
                                 {/*<div className="img">
                                     <video src={preview} controls width="100%" />
                                     <span className="remove-btn" onClick={handleRemove}>
                                         <i className="bi bi-x-lg"></i>
                                     </span>
                                 </div>*/}
+
                                 {selectedFile && videoUrl && (
                                     <VideoTrimmer videoUrl={videoUrl} hook={trimmer} />
                                 )}
+
                                 <span className="text-white">Notes: 1 credit per video</span>
 
                                 <textarea
@@ -401,22 +453,94 @@ function UploadVideo() {
                                 >
                                     {reviewing ? "Reviewing..." : "Review with AI"}
                                 </Link>
+                            </div>
+                        )}
 
-                                {description.trim().length > 0 && !isCompleted && (
-                                    <button
-                                        className="btn"
-                                        onClick={handleContinue}
-                                        disabled={uploading}
-                                    >
-                                        {uploading ? "Processing..." : "Continue Translation"}
-                                    </button>
-                                )}
+                        {/* Action Links */}
+                        {selectedFile && preview && (
+                            <div className="Add_website">
+                                <div className="action_links">
+                                    <div className="action_head">
+                                        <h3>Action Links</h3>
+                                        <span>Up To {actionLinks.length > 0 ? `${actionLinks.length}/4` : "4"}</span>
+                                    </div>
+
+                                    {actionLinks.map((link) => (
+                                        <div className="link_card" key={link.id}>
+                                            <div className="card_top">
+                                                {link.isPrimary ? (
+                                                    <span className="primary_badge">Primary</span>
+                                                ) : (
+                                                    <button type="button" className="set_primary" onClick={() => handleSetPrimary(link.id)}>
+                                                        Set Primary
+                                                    </button>
+                                                )}
+                                                <button type="button" className="delete_btn" onClick={() => handleRemoveLink(link.id)}>
+                                                    <i className="bi bi-trash3"></i>
+                                                </button>
+                                            </div>
+
+                                            <div className="field">
+                                                <label>Label</label>
+                                                <input
+                                                    type="text"
+                                                    className="form-control"
+                                                    placeholder="Enter label"
+                                                    value={link.label}
+                                                    onChange={(e) => handleLinkChange(link.id, "label", e.target.value)}
+                                                />
+                                            </div>
+
+                                            <div className="field">
+                                                <label>Url</label>
+                                                <input
+                                                    type="url"
+                                                    className="form-control"
+                                                    placeholder="Enter URL"
+                                                    value={link.url}
+                                                    onChange={(e) => handleLinkChange(link.id, "url", e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {actionLinks.length < 4 && (
+                                        <div className="add_link" onClick={handleAddLink}>
+                                            <i className="bi bi-plus-circle"></i>
+                                            <span>Add Store or Website Links</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {selectedFile && preview && description.trim().length > 0 && !isCompleted && (
+                            <div className="after_upload">
+                                <button
+                                    className="btn"
+                                    onClick={handleContinue}
+                                    disabled={uploading}
+                                >
+                                    {uploading ? "Processing..." : "Continue Translation"}
+                                </button>
                             </div>
                         )}
 
                     </div>
+
                 </div>
             </div>
+
+            <ConfirmModal
+                show={showLongVideoModal}
+                onClose={() => setShowLongVideoModal(false)}
+                onConfirm={handleBuyLongVideoCredits}
+                title="Extended Upload Require"
+                description="This video is longer than standard posts Upload up to 30 minutes - $6.99"
+                image={`${process.env.PUBLIC_URL}/assets/images/alert-icon.svg`}
+                confirmText="Continue"
+                loading={buyingCredits}
+            />
         </div>
     );
 }

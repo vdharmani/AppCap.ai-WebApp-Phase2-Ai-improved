@@ -7,6 +7,13 @@ import { useLoader } from "../contexts/LoaderContext";
 import apiClient from "../api/apiClient";
 import { STANDARD_LOGIN, GOOGLE_LOGIN, APPLE_LOGIN } from "../api/ApiUrl";
 import { useAuth } from "../contexts/AuthContext";
+import Seo from "../components/Seo";
+
+const generateRandomToken = (length = 32) => {
+    const array = new Uint8Array(length);
+    crypto.getRandomValues(array);
+    return Array.from(array, b => b.toString(16).padStart(2, "0")).join("");
+};
 
 const Login = () => {
     const navigate = useNavigate();
@@ -19,13 +26,13 @@ const Login = () => {
     const [rememberMe, setRememberMe] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [appleState] = useState(() => generateRandomToken());
+    const [appleNonce] = useState(() => generateRandomToken());
 
     useEffect(() => {
         const savedEmail = localStorage.getItem("rememberedEmail");
-        const savedPassword = localStorage.getItem("rememberedPassword");
         if (savedEmail) {
             setEmail(savedEmail);
-            setPassword(savedPassword);
             setRememberMe(true);
         }
     }, []);
@@ -48,10 +55,8 @@ const Login = () => {
             if (response.data?.success || response.status === 200) {
                 if (rememberMe) {
                     localStorage.setItem("rememberedEmail", email);
-                    localStorage.setItem("rememberedPassword", password);
                 } else {
                     localStorage.removeItem("rememberedEmail");
-                    localStorage.removeItem("rememberedPassword");
                 }
 
                 login(resData);
@@ -59,7 +64,6 @@ const Login = () => {
                 navigate("/dashboard", { replace: true });
             }
         } catch (error) {
-            console.error("Login error:", error);
             const errorMessage =
                 error.response?.data?.message ||
                 error.message ||
@@ -90,6 +94,7 @@ const Login = () => {
                     full_name: userInfo.name,
                     profile_image: userInfo.picture,
                     google_token: userInfo.sub,
+                    google_access_token: tokenResponse.access_token,
                     device_type: "Web",
                 };
 
@@ -114,13 +119,15 @@ const Login = () => {
             showLoader();
 
             const idToken = response.authorization.id_token;
-            const decoded = JSON.parse(atob(idToken.split(".")[1]));
-            const fullName = response.user?.name ? `${response.user.name.firstName} ${response.user.name.lastName}` : "Apple User";
+            const appleSubPayload = JSON.parse(atob(idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+            const fullName = response.user?.name
+                ? `${response.user.name.firstName || ""} ${response.user.name.lastName || ""}`.trim()
+                : "Apple User";
 
             const payload = {
-                email: decoded.email || "",
                 full_name: fullName,
-                apple_token: decoded.sub,
+                apple_token: appleSubPayload.sub,
+                id_token: idToken,
                 device_type: "Web",
                 profile_image: null,
             };
@@ -146,6 +153,12 @@ const Login = () => {
 
     return (
         <>
+            <Seo
+                title="Sign In"
+                description="Sign in to your AppCap.ai account to manage captions, languages, and plan settings."
+                path="/login"
+                noindex
+            />
             <div className="common_bg">
                 <div className="login_sec">
                     <div className="cstm_container">
@@ -248,12 +261,11 @@ const Login = () => {
                                         scope: "email name",
                                         redirectURI: appleRedirectUri,
                                         usePopup: true,
-                                        state: "appcap_state",
-                                        nonce: "appcap_nonce",
+                                        state: appleState,
+                                        nonce: appleNonce,
                                     }}
                                     onSuccess={handleAppleSuccess}
-                                    onError={(error) => {
-                                        console.error(error);
+                                    onError={() => {
                                         showError("Apple Login Failed");
                                     }}
                                     render={(props) => (

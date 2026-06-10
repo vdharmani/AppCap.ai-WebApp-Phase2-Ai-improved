@@ -1,25 +1,29 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import apiClient from "../api/apiClient";
 import { USER_PROFILE } from "../api/ApiUrl";
-import { hasAccessToDashboard } from "../utils/authHelper";
 import { clearAuth } from "../utils/authHelper";
 
 const AUTH_TOKEN_KEY = "appcap_key";
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(localStorage.getItem(AUTH_TOKEN_KEY));
+  const initialToken = localStorage.getItem(AUTH_TOKEN_KEY);
+  const [token, setToken] = useState(initialToken);
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Only `loading` while we actually have a token to verify. Anonymous
+  // visitors see public pages immediately — important for hydration: the
+  // pre-rendered HTML reflects the no-token state, so the client's initial
+  // render must match.
+  const [loading, setLoading] = useState(!!initialToken);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     clearAuth();
     setToken(null);
     setUser(null);
     window.location.replace(`${process.env.PUBLIC_URL}/login`);
-  };
+  }, []);
 
-  const fetchUserProfile = async () => {
+  const fetchUserProfile = useCallback(async () => {
     try {
       const res = await apiClient.get(USER_PROFILE);
       if (res.data.code === 200) {
@@ -37,12 +41,12 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [logout]);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     setLoading(true);
     await fetchUserProfile();
-  };
+  }, [fetchUserProfile]);
 
   useEffect(() => {
     let isMounted = true;
@@ -61,18 +65,7 @@ export const AuthProvider = ({ children }) => {
     return () => {
       isMounted = false;
     };
-  }, [token]);
-
-  // const login = (resData, navigate) => {
-  //   localStorage.setItem(AUTH_TOKEN_KEY, resData.access_token);
-  //   setToken(resData.access_token);
-  //   setUser(resData);
-  //   if (!hasAccessToDashboard(resData)) {
-  //     navigate("/choose-plan", { replace: true });
-  //   } else {
-  //     navigate("/dashboard", { replace: true });
-  //   }
-  // };
+  }, [token, user, fetchUserProfile]);
 
   const login = (resData) => {
     localStorage.setItem(AUTH_TOKEN_KEY, resData.access_token);

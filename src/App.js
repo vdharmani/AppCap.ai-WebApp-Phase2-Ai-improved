@@ -19,7 +19,7 @@ import ForgotPasswod from "./pages/Forgot-passwod";
 import ReferralRedirect from "./components/ReferralRedirect";
 import ChoosePlan from "./pages/Choose-plan";
 import Dashboard from "./pages/Dashboard";
-import AllCategory from "./pages/All-category";
+import AllProjects from "./pages/All-projects";
 
 import ChangePassword from "./pages/Change-passwod";
 import EditProfile from "./pages/Edit-profile";
@@ -37,6 +37,10 @@ import AboutUs from "./pages/AboutUs";
 import Faq from "./pages/Faq";
 import SingleDetail from "./pages/Single-detail";
 
+import Reels from "./pages/Reels";
+import AllLanguages from "./pages/All-languages";
+import Comments from "./pages/Comments";
+
 import SelectLanguage from "./pages/Select-language";
 import ChooseMode from "./pages/Choose-mode";
 
@@ -46,6 +50,7 @@ import SecondLayout from "./layouts/SecondLayout";
 
 import ScrollToHash from "./components/ScrollToHash";
 import ScrollToTop from "./components/ScrollToTop";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 import PublicRoute from "./components/PublicRoute";
 import BasePrivateRoute from "./components/BasePrivateRoute";
@@ -76,112 +81,119 @@ const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
 
 function App() {
   return (
-    <GoogleOAuthProvider clientId={googleClientId}>
-      <BrowserRouter basename="/">
-        <AuthProvider>
-          <Elements stripe={stripePromise}>
-            <LoaderProvider>
-              <LoaderWrapper>
+    <ErrorBoundary>
+      <GoogleOAuthProvider clientId={googleClientId}>
+        {/* <BrowserRouter basename="/"> */}
+        <BrowserRouter basename="/staging">
+          <AuthProvider>
+            <Elements stripe={stripePromise}>
+              <LoaderProvider>
+                <LoaderWrapper>
 
-                <Toaster
-                  position="top-right"
-                  reverseOrder={false}
-                  toastOptions={{
-                    duration: 4000,
-                    style: {
-                      fontWeight: "bold",
-                      color: "#fff",
-                    },
-                    success: {
+                  <Toaster
+                    position="top-right"
+                    reverseOrder={false}
+                    toastOptions={{
+                      duration: 4000,
                       style: {
-                        background: "#28a745",
-                        color: "#fff",
                         fontWeight: "bold",
-                      },
-                    },
-                    error: {
-                      style: {
-                        background: "#dc3545",
                         color: "#fff",
-                        fontWeight: "bold",
                       },
-                    },
-                  }}
-                />
+                      success: {
+                        style: {
+                          background: "#28a745",
+                          color: "#fff",
+                          fontWeight: "bold",
+                        },
+                      },
+                      error: {
+                        style: {
+                          background: "#dc3545",
+                          color: "#fff",
+                          fontWeight: "bold",
+                        },
+                      },
+                    }}
+                  />
 
-                <ScrollToTop />
-                <ScrollToHash />
-                <TranslationProvider>
+                  <ScrollToTop />
+                  <ScrollToHash />
+                  <TranslationProvider>
 
-                  <Routes>
+                    <Routes>
 
-                    {/* Public Routes */}
-                    <Route element={<PublicRoute />}>
+                      {/* Public Routes */}
+                      <Route element={<PublicRoute />}>
 
-                      <Route element={<MainLayout />}>
-                        <Route path="/" element={<Home />} />
-                        <Route path="/contact" element={<Contact />} />
-                      </Route>
-
-                      <Route path="/login" element={<Login />} />
-                      <Route path="/forgot-password" element={<ForgotPasswod />} />
-                      <Route path="/sign-up" element={<Signup />} />
-                      <Route path="/r/:refCode" element={<ReferralRedirect />} />
-
-                      <Route path="/how-it-works" element={<HowItWorks />} />
-                      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-                      <Route path="/terms-of-service" element={<TermsConditions />} />
-                      <Route path="/faq" element={<Faq />} />
-                      <Route path="/about-us" element={<AboutUs/>} />
-
-                    </Route>
-
-                    <Route element={<BasePrivateRoute />}>
-
-                      {/* Private Routes (only login required) */}
-                      <Route element={<SecondLayout />}>
-                        <Route path="/choose-plan" element={<ChoosePlan />} />
-                        <Route path="/change-password" element={<ChangePassword />} />
-                        <Route path="/edit-profile" element={<EditProfile />} />
-                        <Route path="/manage-plan" element={<ManagePlan />} />
-                        <Route path="/contact-us" element={<ContactUs />} />
-                        
-                        <Route path="/web/how-it-works" element={<HowItWorks />} />
-                        <Route path="/web/privacy-policy" element={<PrivacyPolicy />} />
-                        <Route path="/web/terms-conditions" element={<TermsConditions />} />
-                        <Route path="/web/faq" element={<Faq />} />
-                      </Route>
-
-                      {/* Protected Routes (login + plan required) */}
-                      <Route element={<PlanProtectedRoute />}>
-                        <Route element={<SecondLayout />}>
-
-                          <Route path="/dashboard" element={<Dashboard />} />
-                          <Route path="/upload-photo" element={<UploadPhoto />} />
-                          <Route path="/select-language" element={<SelectLanguage />} />
-                          <Route path="/choose-mode" element={<ChooseMode />} />
-                          <Route path="/translation" element={<Translation />} />
-                          <Route path="/upload-video" element={<UploadVideo />} />
-                          <Route path="/upload-music" element={<UploadMusic />} />
-                          <Route path="/all-category" element={<AllCategory />} />
-                          <Route path="/single-detail/:id" element={<SingleDetail />} />
-
+                        <Route element={<MainLayout />}>
+                          <Route path="/" element={<Home />} />
+                          <Route path="/contact" element={<Contact />} />
+                          <Route path="/about-us" element={<AboutUs />} />
+                          <Route path="/faq" element={<Faq />} />
                         </Route>
+
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/forgot-password" element={<ForgotPasswod />} />
+                        <Route path="/sign-up" element={<Signup />} />
+                        <Route path="/r/:refCode" element={<ReferralRedirect />} />
+
+                        <Route path="/how-it-works" element={<HowItWorks noHeader />} />
+                        <Route path="/privacy-policy" element={<PrivacyPolicy noHeader />} />
+                        <Route path="/terms-of-service" element={<TermsConditions noHeader />} />
+
                       </Route>
 
-                    </Route>
+                      <Route element={<BasePrivateRoute />}>
 
-                    {/* fallback */}
-                    <Route path="*" element={<NotFound />} />
+                        {/* Private Routes (only login required) */}
+                        <Route element={<SecondLayout />}>
+                          <Route path="/choose-plan" element={<ChoosePlan />} />
+                          <Route path="/change-password" element={<ChangePassword />} />
+                          <Route path="/edit-profile" element={<EditProfile />} />
+                          <Route path="/manage-plan" element={<ManagePlan />} />
+                          <Route path="/contact-us" element={<ContactUs />} />
 
-                  </Routes>
-                </TranslationProvider>
-              </LoaderWrapper>
-            </LoaderProvider>
-          </Elements>
-        </AuthProvider>
-      </BrowserRouter>
-    </GoogleOAuthProvider>
+                          <Route path="/web/how-it-works" element={<HowItWorks />} />
+                          <Route path="/web/privacy-policy" element={<PrivacyPolicy />} />
+                          <Route path="/web/terms-conditions" element={<TermsConditions />} />
+                          <Route path="/web/faq" element={<Faq />} />
+                        </Route>
+
+                        {/* Protected Routes (login + plan required) */}
+                        <Route element={<PlanProtectedRoute />}>
+                          <Route element={<SecondLayout />}>
+
+                            <Route path="/dashboard" element={<Dashboard />} />
+                            <Route path="/upload-photo" element={<UploadPhoto />} />
+                            <Route path="/select-language" element={<SelectLanguage />} />
+                            <Route path="/choose-mode" element={<ChooseMode />} />
+                            <Route path="/translation" element={<Translation />} />
+                            <Route path="/upload-video" element={<UploadVideo />} />
+                            <Route path="/upload-music" element={<UploadMusic />} />
+                            <Route path="/all-projects" element={<AllProjects />} />
+                            <Route path="/single-detail/:id" element={<SingleDetail />} />
+                            <Route path="/reels" element={<Reels />} />
+                            <Route path="/all-languages/:media_id" element={<AllLanguages />} />
+                            <Route path="/comments/:media_id" element={<Comments />} />
+
+                          </Route>
+                        </Route>
+
+                      </Route>
+
+                      {/* fallback */}
+                      <Route path="*" element={<NotFound />} />
+
+                    </Routes>
+
+                  </TranslationProvider>
+                </LoaderWrapper>
+              </LoaderProvider>
+            </Elements>
+          </AuthProvider>
+        </BrowserRouter>
+      </GoogleOAuthProvider>
+    </ErrorBoundary>
   );
 }
 

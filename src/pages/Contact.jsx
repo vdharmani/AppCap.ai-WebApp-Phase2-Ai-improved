@@ -4,6 +4,7 @@ import { showSuccess, showError } from "../services/toastService";
 import apiClient from "../api/apiClient";
 import { CONTACT_US } from "../api/ApiUrl"; // create this in your ApiUrl.js
 import { useAuth } from "../contexts/AuthContext";
+import Seo from "../components/Seo";
 
 function ContactUs() {
     const [fullName, setFullName] = useState("");
@@ -53,7 +54,13 @@ function ContactUs() {
     };
 
     return (
-        <div className="common_bg">
+        <>
+            <Seo
+                title="Contact Us"
+                description="Get in touch with the AppCap.ai team. We respond to questions about captions, plans, partnerships, and product feedback."
+                path="/contact"
+            />
+            <div className="common_bg">
             <div className="main_common_sec">
                 <div className="Edit_profile">
                     <div className="cstm_container">
@@ -114,6 +121,7 @@ function ContactUs() {
                 </div>
             </div>
         </div>
+        </>
     );
 }
 

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect } from "react";
+import Seo from "../components/Seo";
 
 function NotFound() {
 
@@ -9,6 +10,12 @@ function NotFound() {
 
     return (
         <>
+            <Seo
+                title="404 — Page Not Found"
+                description="The page you're looking for doesn't exist. Head back to AppCap.ai to keep going."
+                path="/404"
+                noindex
+            />
 
             <div
                 className="prepare_banner"
@@ -21,10 +28,11 @@ function NotFound() {
                 }}
             >
                 <div className="cstm_container">
+
                     <div className="grid_box" style={{ alignItems: "center", gap: "60px" }}>
 
-                        {/* Left Content */}
                         <div className="box" style={{ textAlign: "center", maxWidth: "700px", margin: "0 auto" }}>
+                            
                             <h1
                                 className="animation_text"
                                 style={{
@@ -55,15 +63,8 @@ function NotFound() {
 
                         </div>
 
-                        <div className="img" style={{ textAlign: "center" }}>
-                            <img
-                                src={`${process.env.PUBLIC_URL}/assets/images/404-illustration.png`}
-                                alt="Page Not Found"
-                                style={{ maxWidth: "100%", height: "auto", filter: "drop-shadow(0 20px 40px rgba(0,0,0,0.3))" }}
-                            />
-                        </div>
-
                     </div>
+                    
                 </div>
             </div>
 

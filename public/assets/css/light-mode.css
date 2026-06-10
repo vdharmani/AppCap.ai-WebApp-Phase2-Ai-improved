@@ -240,6 +240,46 @@
     background: linear-gradient(90deg, rgba(8, 50, 186, 1) 0%, rgba(0, 29, 105, 1) 86%);
 }
 
+/* ===== Action Links (Light Mode) ===== */
+.light-mode .Add_website .action_links .action_head h3 {
+    color: #000;
+}
+
+.light-mode .Add_website .action_links .action_head span {
+    color: #0000009c;
+}
+
+.light-mode .Add_website .action_links .link_card {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid #0000001a;
+    backdrop-filter: blur(15px);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 9%);
+}
+
+.light-mode .Add_website .action_links .delete_btn {
+    border: 1px solid #0000001f;
+    background: #0000000a;
+    color: #000;
+}
+
+.light-mode .Add_website .action_links .field label {
+    color: #000;
+}
+
+.light-mode .Add_website .action_links .field .form-control {
+    background: #ffffff;
+    border: 1px solid #00000017;
+    color: #000;
+}
+
+.light-mode .Add_website .action_links .field .form-control::placeholder {
+    color: #00000070;
+}
+
+.light-mode .Add_website .action_links .add_link {
+    color: #000;
+}
+
 .light-mode .select_language .box .form-group .form-control {
     background: #e0e0e080;
     color: #000;
@@ -645,5 +685,60 @@
 }
 
 .light-mode .recent_projects .box {
-    box-shadow: 0 3px 8px rgb(0 0 0 / 28%), inset 0 0 20px rgba(255, 255, 255, 0.05);
+    box-shadow: none;
+    border: 1px solid #d7d7d7;
+}
+
+.light-mode .all_category p {
+    color: #000;
+}
+
+.light-mode .choose_plan_sec p {
+    color: #000;
+}
+
+.light-mode .header_two .nav-toggle {
+    background: #0730b2;
+}
+
+.light-mode .header_two .nav-label {
+    color: #000000;
+}
+
+.light-mode .header_two .nav-close:hover {
+    background: #000000b0;
+}
+
+.header_two .nav-logo .light {
+    display: none;
+}
+
+.light-mode .header_two .nav-logo .light {
+    display: block;
+}
+
+.light-mode .header_two .nav-logo .dark {
+    display: none;
+}
+
+.light-mode .header_two .nav-panel {
+    background: #fff;
+    border-right: 1px solid #0052ff33;
+}
+
+.light-mode .header_two .nav-head {
+    border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+.light-mode .header_two .nav-item {
+    color: #4a4f5c;
+}
+
+.light-mode .header_two .nav-item:hover {
+    background: #0052FF;
+    color: #fff;
+}
+
+.light-mode .header_two .nav-item.active {
+    color: #fff;
 }

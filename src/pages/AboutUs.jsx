@@ -1,16 +1,24 @@
 import { Link } from "react-router-dom";
+import Seo from "../components/Seo";
 
 function AboutUs() {
     return (
         <>
+            <Seo
+                title="About Us"
+                description="AppCap.ai is the content preparation layer for global understanding — preparing your captions in 100+ languages across 190+ countries so your content is understood instantly, everywhere."
+                path="/about-us"
+            />
             <div className="common_bg">
-                {/* Common Section Class */}
+
                 <div className="main_common_sec">
 
-                    {/* About Us */}
-                    <div className="Terms_conditions">
+                    <div className="Terms_conditions no-clickable">
+
                         <div className="my_container">
+
                             <div className="set">
+
                                 <h1>About Us</h1>
 
                                 <h3>Who We Are</h3>
@@ -41,7 +49,9 @@ function AboutUs() {
                                 </p>
 
                             </div>
+
                         </div>
+                        
                     </div>
 
                 </div>

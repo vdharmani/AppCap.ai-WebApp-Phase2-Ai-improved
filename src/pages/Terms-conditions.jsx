@@ -1,16 +1,24 @@
 import { Link } from "react-router-dom";
+import Seo from "../components/Seo";
 
-function TermsConditions() {
+function TermsConditions({ noHeader = false }) {
     return (
         <>
+            <Seo
+                title="Terms and Conditions"
+                description="Terms governing your use of AppCap.ai — caption optimization, content integrity, third-party platform notices, and user responsibility."
+                path="/terms-of-service"
+            />
             <div className="common_bg">
-                {/* Common Section Class */}
-                <div className="main_common_sec">
 
-                    {/* <!-- Terms and Conditions --> */}
-                    <div class="Terms_conditions">
-                        <div class="my_container">
-                            <div class="set">
+                <div className={`main_common_sec${noHeader ? " no_header_gap" : ""}`}>
+
+                    <div className="Terms_conditions no-clickable">
+
+                        <div className="my_container">
+
+                            <div className="set">
+
                                 <h1>Terms and Conditions</h1>
 
                                 <h3>Caption Optimization & Content Integrity</h3>
@@ -68,23 +76,23 @@ function TermsConditions() {
                                     written
                                     notice including your full name, account email address, and a clear statement of intent to opt out
                                     to
-                                    info@app.ai.</p>
+                                    info@appcap.ai.
+                                </p>
 
                                 <h3>Class Action Waiver</h3>
                                 <p>Where permitted by law, you agree that disputes must be brought in your individual capacity and not
                                     as
                                     a class, collective, or representative action.</p>
 
-
                             </div>
+
                         </div>
+
                     </div>
 
                 </div>
+                
             </div>
-
-
-
         </>
     );
 }

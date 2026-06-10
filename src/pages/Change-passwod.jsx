@@ -85,6 +85,7 @@
         return (
             <>
                 <div className="common_bg">
+                    <div className="main_common_sec"> 
                     <div className="login_sec">
                         <div className="cstm_container">
                             <div className="box">
@@ -223,6 +224,7 @@
                             </div>
                         </div>
                     </div>
+                    </div>  
                 </div>
             </>
         );

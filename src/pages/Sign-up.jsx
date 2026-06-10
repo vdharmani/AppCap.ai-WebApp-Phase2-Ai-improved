@@ -7,12 +7,21 @@ import { useLoader } from "../contexts/LoaderContext";
 import apiClient from "../api/apiClient";
 import { useAuth } from "../contexts/AuthContext";
 import { STANDARD_SIGNUP, GOOGLE_LOGIN, APPLE_LOGIN } from "../api/ApiUrl";
+import Seo from "../components/Seo";
+
+const generateRandomToken = (length = 32) => {
+    const array = new Uint8Array(length);
+    crypto.getRandomValues(array);
+    return Array.from(array, b => b.toString(16).padStart(2, "0")).join("");
+};
 
 const Signup = () => {
     const { login } = useAuth();
     const appleClientId = process.env.REACT_APP_APPLE_CLIENT_ID;
     const appleRedirectUri = process.env.REACT_APP_APPLE_REDIRECT_URI;
     const location = useLocation();
+    const [appleState] = useState(() => generateRandomToken());
+    const [appleNonce] = useState(() => generateRandomToken());
     const navigate = useNavigate();
     const { showLoader, hideLoader } = useLoader();
     const [fullName, setFullName] = useState("");
@@ -111,6 +120,7 @@ const Signup = () => {
                     full_name: userInfo.name,
                     profile_image: userInfo.picture,
                     google_token: userInfo.sub,
+                    google_access_token: tokenResponse.access_token,
                     device_type: "Web",
                     referred_by_code: refCode || null,
                 };
@@ -136,13 +146,15 @@ const Signup = () => {
             showLoader();
 
             const idToken = response.authorization.id_token;
-            const decoded = JSON.parse(atob(idToken.split(".")[1]));
-            const fullName = response.user?.name ? `${response.user.name.firstName} ${response.user.name.lastName}` : "Apple User";
+            const appleSubPayload = JSON.parse(atob(idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+            const fullName = response.user?.name
+                ? `${response.user.name.firstName || ""} ${response.user.name.lastName || ""}`.trim()
+                : "Apple User";
 
             const payload = {
-                email: decoded.email || "",
                 full_name: fullName,
-                apple_token: decoded.sub,
+                apple_token: appleSubPayload.sub,
+                id_token: idToken,
                 device_type: "Web",
                 profile_image: null,
                 referred_by_code: refCode || null,
@@ -165,6 +177,12 @@ const Signup = () => {
 
     return (
         <>
+            <Seo
+                title="Sign Up"
+                description="Create your free AppCap.ai account and start preparing captions in 100+ languages."
+                path="/sign-up"
+                noindex
+            />
             <div className="common_bg">
                 <div className="login_sec">
                     <div className="cstm_container">
@@ -324,12 +342,11 @@ const Signup = () => {
                                         scope: "email name",
                                         redirectURI: appleRedirectUri,
                                         usePopup: true,
-                                        state: "appcap_state",
-                                        nonce: "appcap_nonce",
+                                        state: appleState,
+                                        nonce: appleNonce,
                                     }}
                                     onSuccess={handleAppleSuccess}
-                                    onError={(error) => {
-                                        console.error(error);
+                                    onError={() => {
                                         showError("Apple Login Failed");
                                     }}
                                     render={(props) => (

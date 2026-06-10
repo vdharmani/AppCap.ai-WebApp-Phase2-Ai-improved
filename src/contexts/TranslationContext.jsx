@@ -6,6 +6,7 @@ export const TranslationContext = createContext();
 
 export const TranslationProvider = ({ children }) => {
     const defaultTranslationData = {
+        is_long_video: "no",     // yes / no   --->   default "no"
         media_type: "",          // video, image, music
         duration: 0,
         media_name: "",
@@ -25,6 +26,8 @@ export const TranslationProvider = ({ children }) => {
         youtube_music_url: "",
         sound_cloud_url: "",
         external_url: "",
+        primary_music_platform: 0,
+        external_links: [],
     };
 
     useEffect(() => {
@@ -37,7 +40,7 @@ export const TranslationProvider = ({ children }) => {
 
     const [translationData, setTranslationData] = useState(() => {
         try {
-            const storedData = localStorage.getItem("translationData");
+            const storedData = sessionStorage.getItem("translationData");
             return storedData ? JSON.parse(storedData) : defaultTranslationData;
         } catch (err) {
             console.error("Failed to parse translationData from localStorage:", err);
@@ -47,7 +50,7 @@ export const TranslationProvider = ({ children }) => {
 
     useEffect(() => {
         try {
-            localStorage.setItem("translationData", JSON.stringify(translationData));
+            sessionStorage.setItem("translationData", JSON.stringify(translationData));
         } catch (err) {
             console.error("Failed to save translationData to localStorage:", err);
         }
@@ -79,7 +82,7 @@ export const TranslationProvider = ({ children }) => {
 
     const resetTranslationData = () => {
         try {
-            localStorage.removeItem("translationData");
+            sessionStorage.removeItem("translationData");
             localStorage.removeItem("mode");
         } catch (err) {
             console.error("Failed to remove translationData from localStorage:", err);

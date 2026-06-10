@@ -4,6 +4,7 @@ import apiClient from "../api/apiClient";
 import { showSuccess, showError } from "../services/toastService";
 import { PARTNER_SIGNUP, CREATE_STRIPE_ACCOUNT } from "../api/ApiUrl";
 import { useLoader } from "../contexts/LoaderContext";
+import Seo from "../components/Seo";
 
 function Home() {
 
@@ -30,7 +31,6 @@ function Home() {
   const [websiteError, setWebsiteError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showDownloadModal, setShowDownloadModal] = useState(false);
 
   const isFormValid =
     formData.full_name.length >= 3 &&
@@ -46,15 +46,8 @@ function Home() {
     formData.website_or_social_profile &&
     formData.country;
 
-  // const handleChange = (e) => {
-  //     setFormData({
-  //         ...formData,
-  //         [e.target.name]: e.target.value
-  //     });
-  // };
-
   useEffect(() => {
-    const saved = localStorage.getItem("partnerForm");
+    const saved = sessionStorage.getItem("partnerForm");
     if (saved) {
       setFormData(JSON.parse(saved));
     }
@@ -134,7 +127,7 @@ function Home() {
       [name]: value,
     });
 
-    localStorage.setItem("partnerForm", JSON.stringify(updated));
+    sessionStorage.setItem("partnerForm", JSON.stringify(updated));
   };
 
   const handleSubmit = async (e) => {
@@ -179,7 +172,7 @@ function Home() {
       if (response.data?.code === 200 || response.status === 200) {
         showSuccess(response.data?.message || "Profile updated successfully!");
         setPartnerData(response.data?.user_id);
-        localStorage.removeItem("partnerForm");
+        sessionStorage.removeItem("partnerForm");
       } else {
         showError(
           response.data?.message || "Something went wrong. Please try again.",
@@ -219,8 +212,6 @@ function Home() {
           },
         },
       );
-      console.log("Response:", response.data);
-      console.log("Account link URL:", response.data.account_link_url);
       window.location.href = response.data.account_link_url;
     } catch (err) {
       showError("Stripe connection failed");
@@ -232,6 +223,12 @@ function Home() {
 
   return (
     <>
+      <Seo
+        title="Make Your Content Understood Before You Share"
+        description="Prepare your captions in 100+ languages across 190+ countries with Appcap.ai — so your photos, videos, and music are understood instantly, everywhere."
+        path="/"
+      />
+
       {/* Prepare Your Content */}
       <div
         className="prepare_banner"
@@ -242,28 +239,41 @@ function Home() {
             <div className="box">
               <h1 className="animation_text">Make Your Content Understood </h1>
               <span className="break animation_text">Before You Share</span>
-              {/* <h3>Make your message understandable at first sight across
-                                <span>100+ languages used in over 190 countries.</span>
-                            </h3> */}
+
               <h3>
-                Prepare captions in 100+ languages so anyone can understand your
-                content instantly at first sight.
+                Prepare your captions in 100+ languages across 190+ countries — so your content is understood instantly, everywhere.
               </h3>
 
               <div className="button">
 
-                <Link to="/" className="btn" onClick={() => setShowDownloadModal(true)}>
-                  Download App
-                </Link>
+                <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
+                  <a
+                    href="https://apps.apple.com/in/app/appcap-ai/id6757603770"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Download AppCap.ai on the App Store"
+                  >
+                    <img
+                      src={`${process.env.PUBLIC_URL}/assets/images/apple.svg`}
+                      alt="Download on the App Store"
+                      height="44"
+                    />
+                  </a>
+                  <a
+                    href="https://play.google.com/store/apps/details?id=com.appcap.ai&hl=en_IN"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Download AppCap.ai on Google Play"
+                  >
+                    <img
+                      src={`${process.env.PUBLIC_URL}/assets/images/google.svg`}
+                      alt="Get it on Google Play"
+                      height="44"
+                    />
+                  </a>
+                </div>
 
-                <a
-                  href="https://get.appcap.ai/EFZI/9mwi44fv"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn glass"
-                >
-                  Prepare Before You Share
-                </a>
+                <Link to="/login" className="btn glass">Try Now</Link>
 
               </div>
 
@@ -434,7 +444,7 @@ function Home() {
           <h2>The Problem with “After-the-Fact” Translation </h2>
           <div className="grid_box">
             <div className="box">
-              <h3 class="title">Body </h3>
+              <h3 class="title">Problem </h3>
               <p>
                 Global audiences scroll fast — “See Translation” is rarely tapped, leading to missed engagement.
               </p>
@@ -730,7 +740,7 @@ function Home() {
         <div className="cstm_container">
           <div className="grid_box">
             <div className="box">
-              <h2>AppCap Referral Program</h2>
+              <h2>AppCap.ai Referral Program</h2>
               <p>
                 Partners, creators, and platforms can join the referral program
                 and earn revenue by inviting creators to AppCap.
@@ -1154,9 +1164,9 @@ function Home() {
               Join content creators worldwide who are making their message
               understandable across 100+ languages.
             </h3>
-            <a href="" className="btn">
-              Prepare Your Content
-            </a>
+            <Link to="/login" className="btn">
+              Try Now
+            </Link>
             <div className="img">
               <img
                 src={`${process.env.PUBLIC_URL}/assets/images/Discovery-img.png`}
@@ -1166,53 +1176,6 @@ function Home() {
           </div>
         </div>
       </div>
-
-      {showDownloadModal && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setShowDownloadModal(false)}
-        >
-          <div
-            className="modal-box warning_modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="warning_box">
-              <h3>Available on our mobile app</h3>
-              <div className="flex_box google_icon">
-                <a
-                  href="https://play.google.com/store/apps/details?id=com.appcap.ai&hl=en_IN"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <img
-                    className="play_img"
-                    src={`${process.env.PUBLIC_URL}/assets/images/google.svg`}
-                    alt="Google Play"
-                  />
-                </a>
-
-                <a
-                  href="https://apps.apple.com/in/app/appcap-ai/id6757603770"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <img
-                    className="play_img"
-                    src={`${process.env.PUBLIC_URL}/assets/images/apple.svg`}
-                    alt="App Store"
-                  />
-                </a>
-              </div>
-              <button
-                className="btn outline mt-3"
-                onClick={() => setShowDownloadModal(false)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
     </>
   );

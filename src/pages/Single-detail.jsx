@@ -29,7 +29,7 @@ function SingleDetail() {
             }
         } catch (error) {
             console.error("Error fetching media details:", error);
-            showError("Failed to load media details");
+            showError(error.message || "Failed to load media details");
         } finally {
             setLoading(false);
         }

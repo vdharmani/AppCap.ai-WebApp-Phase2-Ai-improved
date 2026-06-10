@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, Link, NavLink } from "react-router-dom";
 import { showSuccess, showError } from "../services/toastService";
 import apiClient from "../api/apiClient";
 import { LOG_OUT, DELETE_ACCOUNT, UPDATE_THEME } from "../api/ApiUrl";
@@ -9,6 +9,7 @@ function SecondLayout() {
   const { logout, user, refreshUser } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isActive, setIsActive] = useState(false);
+  const [isNavOpen, setIsNavOpen] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -19,6 +20,7 @@ function SecondLayout() {
 
   useEffect(() => {
     setIsActive(false);
+    setIsNavOpen(false);
   }, [location]);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ function SecondLayout() {
         console.warn("updateUser not available in AuthContext");
       }
     } catch (error) {
-      showError("Failed to update theme preference");
+      showError(error.message || "Failed to update theme preference");
     } finally {
       setIsUpdatingTheme(false);
     }
@@ -106,21 +108,26 @@ function SecondLayout() {
 
   return (
     <>
+    
       <div className={`header_two ${isScrolled ? "main" : ""} ${isActive ? "active" : ""}`}>
+
         <div className="cstm_container">
+
           <div className="flex_box">
 
-            {/*<div className="logo">
-              <Link to="/dashboard">
-                <img src={`${process.env.PUBLIC_URL}/assets/images/logo.svg`} alt="logo" />
-              </Link>
-            </div>*/}
+            <div className="brand">
 
-            <div className="logo">
-              <Link to="/dashboard">
-                <img className="dark" src={`${process.env.PUBLIC_URL}/assets/images/logo.svg`} alt="logo" />
-                <img className="light" src={`${process.env.PUBLIC_URL}/assets/images/light-logo.svg`} alt="logo" />
-              </Link>
+              <button className="nav-toggle" onClick={() => setIsNavOpen(true)} aria-label="Open menu">
+                <i className="bi bi-list"></i>
+              </button>
+
+              <div className="logo">
+                <Link to="/dashboard">
+                  <img className="dark" src={`${process.env.PUBLIC_URL}/assets/images/logo.svg`} alt="logo" />
+                  <img className="light" src={`${process.env.PUBLIC_URL}/assets/images/light-logo.svg`} alt="logo" />
+                </Link>
+              </div>
+
             </div>
 
             <div className="menu">
@@ -259,7 +266,53 @@ function SecondLayout() {
               </div>
             </div>
           </div>
+
         </div>
+
+        <div className={`nav-sidebar ${isNavOpen ? "open" : ""}`}>
+
+          <div className="nav-panel">
+
+            <div className="nav-head">
+
+              <Link to="/dashboard" className="nav-logo">
+                <img className="dark" src={`${process.env.PUBLIC_URL}/assets/images/logo.svg`} alt="AppCap.ai" />
+                <img className="light" src={`${process.env.PUBLIC_URL}/assets/images/light-logo.svg`} alt="AppCap.ai" />
+              </Link>
+
+              <button className="nav-close" onClick={() => setIsNavOpen(false)} aria-label="Close menu">
+                <i className="bi bi-x"></i>
+              </button>
+
+            </div>
+
+            <span className="nav-label">Menu</span>
+
+            <ul className="nav-list">
+              <li>
+                <NavLink to="/dashboard" className="nav-item">
+                  <i className="bi bi-house"></i>
+                  <span>Home</span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/reels" className="nav-item">
+                  <i className="bi bi-compass"></i>
+                  <span>Explore</span>
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/edit-profile" className="nav-item">
+                  <i className="bi bi-person"></i>
+                  <span>Profile</span>
+                </NavLink>
+              </li>
+            </ul>
+
+          </div>
+          <div className="nav-overlay" onClick={() => setIsNavOpen(false)}></div>
+        </div>
+
       </div>
 
       {/* Logout Confirmation Modal */}

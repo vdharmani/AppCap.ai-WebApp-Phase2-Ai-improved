@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { showError, showSuccess } from "../services/toastService";
-import { TEMPORARY_UPLOAD, REVIEW_WITH_AI } from "../api/ApiUrl";
+import { TEMPORARY_UPLOAD, REVIEW_WITH_AI, CHECK_POSTING_ACCESS } from "../api/ApiUrl";
 import apiClient from "../api/apiClient";
 import { TranslationContext } from "../contexts/TranslationContext";
 import { useNavigationBlocker } from "../hooks/useNavigationBlocker";
@@ -13,6 +13,7 @@ function UploadPhoto() {
     const [isDragging, setIsDragging] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [reviewing, setReviewing] = useState(false);
+    const [actionLinks, setActionLinks] = useState([]);
     const fileInputRef = useRef(null);
     const navigate = useNavigate();
 
@@ -39,6 +40,7 @@ function UploadPhoto() {
     const handleFileChange = (e) => handleFile(e.target.files[0]);
     const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
     const handleDragLeave = (e) => { e.preventDefault(); setIsDragging(false); };
+
     const handleDrop = (e) => {
         e.preventDefault();
         setIsDragging(false);
@@ -54,6 +56,20 @@ function UploadPhoto() {
 
     const handleContinue = async () => {
         if (!description.trim() || !selectedFile) return;
+
+        // 🔒 Block uploads when user only has long_video_credit type
+        try {
+            const res = await apiClient.get(CHECK_POSTING_ACCESS);
+            if (res?.data?.code === 200 && res.data.type === "long_video_credit") {
+                showError("Only long videos are allowed. Photos are not allowed with your current plan.");
+                return;
+            }
+        } catch (err) {
+            console.error("Access check failed:", err);
+            showError("Unable to verify upload access. Please try again.");
+            return;
+        }
+
         setUploading(true);
         try {
             const formData = new FormData();
@@ -63,13 +79,21 @@ function UploadPhoto() {
                 headers: { "Content-Type": "multipart/form-data" },
             });
 
-            const { media_name, media_url } = response.data.data;
+            const { media_name } = response.data.data;
 
             const img = new Image();
-            img.src = media_url;
+            img.src = media_name;
             img.onload = () => {
                 const height = img.naturalHeight;
                 const width = img.naturalWidth;
+
+                const external_links = actionLinks
+                    .filter((link) => link.label.trim() || link.url.trim())
+                    .map((link) => ({
+                        label: link.label.trim(),
+                        url: link.url.trim(),
+                        is_primary: !!link.isPrimary,
+                    }));
 
                 updateTranslationData({
                     media_type: "image",
@@ -77,6 +101,7 @@ function UploadPhoto() {
                     description: description.trim(),
                     height,
                     width,
+                    external_links,
                 });
 
                 navigate("/select-language", {
@@ -86,12 +111,11 @@ function UploadPhoto() {
 
         } catch (err) {
             console.error(err);
-            showError("Failed to upload image. Please try again.");
+            showError(err.message || "Failed to upload image. Please try again.");
             setUploading(false);
         }
-    };  
+    };
 
-    // ✨ New function: Review description with AI
     const handleReview = async () => {
         if (!description.trim()) return;
         setReviewing(true);
@@ -109,10 +133,40 @@ function UploadPhoto() {
 
         } catch (err) {
             console.error(err);
-            showError("Something went wrong during AI review.");
+            showError(err.message || "Something went wrong during AI review.");
         } finally {
             setReviewing(false);
         }
+    };
+
+    const handleAddLink = () => {
+        if (actionLinks.length >= 4) return;
+        setActionLinks((prev) => [
+            ...prev,
+            { id: Date.now(), label: "", url: "", isPrimary: prev.length === 0 },
+        ]);
+    };
+
+    const handleLinkChange = (id, field, value) => {
+        setActionLinks((prev) =>
+            prev.map((link) => (link.id === id ? { ...link, [field]: value } : link))
+        );
+    };
+
+    const handleRemoveLink = (id) => {
+        setActionLinks((prev) => {
+            const filtered = prev.filter((link) => link.id !== id);
+            if (filtered.length > 0 && !filtered.some((link) => link.isPrimary)) {
+                filtered[0] = { ...filtered[0], isPrimary: true };
+            }
+            return filtered;
+        });
+    };
+
+    const handleSetPrimary = (id) => {
+        setActionLinks((prev) =>
+            prev.map((link) => ({ ...link, isPrimary: link.id === id }))
+        );
     };
 
     useEffect(() => {
@@ -170,14 +224,75 @@ function UploadPhoto() {
                                     {reviewing ? "Reviewing..." : "Review with AI"}
                                 </Link>
 
-                                {description.trim().length > 0 && (
-                                    <button className="btn" onClick={handleContinue} disabled={uploading}>
-                                        {uploading ? "Processing..." : "Continue Translation"}
-                                    </button>
-                                )}
-
                             </div>
                         )}
+
+                        {/* Action Links */}
+                        {selectedFile && preview && (
+                            <div className="Add_website">
+                                <div className="action_links">
+                                    <div className="action_head">
+                                        <h3>Action Links</h3>
+                                        <span>Up To {actionLinks.length > 0 ? `${actionLinks.length}/4` : "4"}</span>
+                                    </div>
+
+                                    {actionLinks.map((link) => (
+                                        <div className="link_card" key={link.id}>
+                                            <div className="card_top">
+                                                {link.isPrimary ? (
+                                                    <span className="primary_badge">Primary</span>
+                                                ) : (
+                                                    <button type="button" className="set_primary" onClick={() => handleSetPrimary(link.id)}>
+                                                        Set Primary
+                                                    </button>
+                                                )}
+                                                <button type="button" className="delete_btn" onClick={() => handleRemoveLink(link.id)}>
+                                                    <i className="bi bi-trash3"></i>
+                                                </button>
+                                            </div>
+
+                                            <div className="field">
+                                                <label>Label</label>
+                                                <input
+                                                    type="text"
+                                                    className="form-control"
+                                                    placeholder="Enter label"
+                                                    value={link.label}
+                                                    onChange={(e) => handleLinkChange(link.id, "label", e.target.value)}
+                                                />
+                                            </div>
+
+                                            <div className="field">
+                                                <label>Url</label>
+                                                <input
+                                                    type="url"
+                                                    className="form-control"
+                                                    placeholder="Enter URL"
+                                                    value={link.url}
+                                                    onChange={(e) => handleLinkChange(link.id, "url", e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {actionLinks.length < 4 && (
+                                        <div className="add_link" onClick={handleAddLink}>
+                                            <i className="bi bi-plus-circle"></i>
+                                            <span>Add Store or Website Links</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {selectedFile && preview && description.trim().length > 0 && (
+                            <div className="after_upload">
+                                <button className="btn" onClick={handleContinue} disabled={uploading}>
+                                    {uploading ? "Processing..." : "Continue Translation"}
+                                </button>
+                            </div>
+                        )}
+
                     </div>
                 </div>
             </div>

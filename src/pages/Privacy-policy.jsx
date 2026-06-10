@@ -1,16 +1,24 @@
 import { Link } from "react-router-dom";
+import Seo from "../components/Seo";
 
-function HowItWorks() {
+function PrivacyPolicy({ noHeader = false }) {
     return (
         <>
+            <Seo
+                title="Privacy Policy"
+                description="How AppCap.ai collects, uses, and safeguards your information. We don't sell personal data and your original content is never altered."
+                path="/privacy-policy"
+            />
             <div className="common_bg">
-                {/* Common Section Class */}
-                <div className="main_common_sec">
 
-                    {/* Privacy Policy */}
-                    <div class="Terms_conditions">
-                        <div class="my_container">
-                            <div class="set">
+                <div className={`main_common_sec${noHeader ? " no_header_gap" : ""}`}>
+
+                    <div className="Terms_conditions no-clickable">
+
+                        <div className="my_container">
+
+                            <div className="set">
+
                                 <h1>Privacy Policy</h1>
 
                                 <h3>Last updated: January 2026</h3>
@@ -51,19 +59,19 @@ function HowItWorks() {
                                 <p>We may update this policy from time to time.</p>
 
                                 <h3>Contact</h3>
-                                <p>For questions, contact <Link to="https://appcap.ai/" target="_blank">AppCap.ai</Link> through official support channels.
+                                <p>For questions, contact AppCap.ai through official support channels.
                                 </p>
                             </div>
+
                         </div>
+
                     </div>
 
                 </div>
+
             </div>
-
-
-
         </>
     );
 }
 
-export default HowItWorks;
+export default PrivacyPolicy;

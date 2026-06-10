@@ -4,11 +4,14 @@ import { showSuccess, showError } from "../services/toastService";
 import { useLoader } from "../contexts/LoaderContext";
 import apiClient from "../api/apiClient";
 import { FORGOT_PASSWORD } from "../api/ApiUrl";
+import Seo from "../components/Seo";
 
 const ForgotPassword = () => {
     const [email, setEmail] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const { showLoader, hideLoader } = useLoader();
+    const [cooldown, setCooldown] = useState(false);
+    const [timer, setTimer] = useState(0);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -31,6 +34,11 @@ const ForgotPassword = () => {
             return;
         }
 
+        if (cooldown) {
+            showError(`Please wait ${timer} seconds before trying again`);
+            return;
+        }
+
         try {
             setIsLoading(true);
             showLoader();
@@ -43,6 +51,21 @@ const ForgotPassword = () => {
 
             if (response.data?.success || response.status === 200) {
                 showSuccess(response.data.message);
+
+                setCooldown(true);
+                setTimer(60);
+
+                const interval = setInterval(() => {
+                    setTimer((prev) => {
+                        if (prev <= 1) {
+                            clearInterval(interval);
+                            setCooldown(false);
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+
                 setTimeout(() => {
                     navigate("/login");
                 }, 1000);
@@ -58,6 +81,12 @@ const ForgotPassword = () => {
 
     return (
         <>
+            <Seo
+                title="Forgot Password"
+                description="Reset your AppCap.ai account password."
+                path="/forgot-password"
+                noindex
+            />
             <div className="common_bg">
                 <div className="login_sec">
                     <div className="cstm_container">
@@ -90,9 +119,13 @@ const ForgotPassword = () => {
                                 <button
                                     className="sub_btn"
                                     type="submit"
-                                    disabled={isLoading}
+                                    disabled={isLoading || cooldown}
                                 >
-                                    {isLoading ? "Sending Reset Link..." : "Reset Password"}
+                                    {isLoading
+                                        ? "Sending Reset Link..."
+                                        : cooldown
+                                            ? `Try again in ${timer}s`
+                                            : "Reset Password"}
                                 </button>
                             </form>
 
@@ -101,6 +134,7 @@ const ForgotPassword = () => {
                                     Back to Login
                                 </Link>
                             </div>
+                            
                         </div>
                     </div>
                 </div>

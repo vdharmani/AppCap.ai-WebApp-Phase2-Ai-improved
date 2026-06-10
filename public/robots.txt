@@ -1,3 +1,26 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+
+# Private / authenticated routes — not for indexing
+Disallow: /dashboard
+Disallow: /upload-photo
+Disallow: /upload-video
+Disallow: /upload-music
+Disallow: /edit-profile
+Disallow: /change-password
+Disallow: /manage-plan
+Disallow: /choose-plan
+Disallow: /select-language
+Disallow: /choose-mode
+Disallow: /translation
+Disallow: /all-projects
+Disallow: /single-detail/
+Disallow: /reels
+Disallow: /all-languages/
+Disallow: /comments/
+Disallow: /web/
+Disallow: /r/
+Disallow: /contact-us
+
+Sitemap: https://appcap.ai/sitemap.xml
